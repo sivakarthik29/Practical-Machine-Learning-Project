@@ -1,0 +1,81 @@
+
+---
+title: "Prediction of Exercise Manner Using Machine Learning"
+author: "Siva Karthik"
+date: "1/8/2026"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(caret)
+library(randomForest)
+```
+
+
+
+## Background 
+Using wearable devices such as Jawbone Up, Nike FuelBand, and Fitbit,
+it is possible to collect large amounts of data about personal activity. In this
+project, accelerometer data from six participants performing barbell lifts correctly
+and incorrectly are used to predict the manner in which the exercise was performed.
+
+## Data Loading
+
+```{r}
+
+trainUrl<-"https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv"
+
+testUrl <-"https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv"
+
+training <- read.csv(trainUrl, na.strings=c("NA","#DIV/0!","")) 
+
+testing <-read.csv(testUrl, na.strings=c("NA","#DIV/0!",""))
+```
+
+## Data Cleaning
+```{r}
+training <- training[, colSums(is.na(training)) == 0]
+testing <- testing[, colSums(is.na(testing)) == 0]
+
+training <- training[, -c(1:7)]
+testing <- testing[, -c(1:7)]
+```
+## Model Building
+```{r} 
+library(doParallel)
+registerDoParallel(cores = 1)
+
+set.seed(123)
+control <- trainControl(method = "cv", number = 5)
+
+model <- train(
+  classe ~ .,
+  data = training,
+  method = "rf",
+  trControl = control,
+  ntree = 100
+)
+
+model
+```
+## Model Evaluation
+```{r}
+pred_train <- predict(model, training)
+
+accuracy <- mean(pred_train == training$classe)
+accuracy
+
+out_of_sample_error <- 1 - accuracy
+out_of_sample_error
+```
+## Prediction on Test Data
+```{r}
+predictions <- predict(model, testing)
+predictions
+```
+## Conclusion
+A Random Forest model was used to predict the manner of exercise
+execution. Cross-validation showed high accuracy, indicating a low expected
+out-of-sample error. The trained model was applied to the test dataset to generate
+predictions for the course quiz.
